@@ -33,10 +33,6 @@ export default function AuthLayout({ children, mode }) {
             <p>{isLogin ? 'Enter your details to continue to your workspace.' : 'A few details and your workspace is ready.'}</p>
           </div>
           {children}
-          <p className="auth-switch">
-            {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
-            <Link to={isLogin ? '/signup' : '/login'}>{isLogin ? 'Create account' : 'Sign in'}</Link>
-          </p>
         </div>
       </section>
     </main>

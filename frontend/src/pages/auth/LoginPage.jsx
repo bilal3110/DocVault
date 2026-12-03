@@ -63,10 +63,6 @@ export default function LoginPage() {
         <button className="primary-button" type="submit" disabled={submitting}>
           {submitting ? 'Signing in…' : <>Sign in <ArrowRight size={18} /></>}
         </button>
-        <div className="admin-hint">
-          <Info size={16} />
-          <span>Super admin: <strong>admin</strong> / <strong>admin</strong></span>
-        </div>
       </form>
     </AuthLayout>
   )

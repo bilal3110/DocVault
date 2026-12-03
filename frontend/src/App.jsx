@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import LoginPage from './pages/auth/LoginPage'
-import SignupPage from './pages/auth/SignupPage'
 import DashboardPage from './pages/dashboard/DashboardPage'
 import UsersPage from './pages/admin/UsersPage'
 import AuditLogsPage from './pages/admin/AuditLogsPage'
@@ -26,7 +25,6 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Navigate to={defaultHome} replace />} />
       <Route path="/login" element={currentUser ? <Navigate to={defaultHome} replace /> : <LoginPage />} />
-      <Route path="/signup" element={currentUser ? <Navigate to={defaultHome} replace /> : <SignupPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/admin/users" element={<ProtectedRoute adminOnly><UsersPage /></ProtectedRoute>} />
