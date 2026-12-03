@@ -2104,3 +2104,146 @@ td {
     transition-duration: .01ms !important;
   }
 }
+
+.session-loader {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: #5268dd;
+  background: #f6f8fb;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.form-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #bce8d2;
+  border-radius: 10px;
+  color: #14784c;
+  background: #f1fbf6;
+  font-size: 14px;
+}
+
+.dashboard-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.dashboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.search-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 220px;
+  align-items: center;
+}
+
+.search-field svg {
+  position: absolute;
+  left: 13px;
+  color: #8a94a7;
+  pointer-events: none;
+}
+
+.search-field input,
+.toolbar-input,
+.toolbar-select,
+.form-select {
+  height: 42px;
+  border: 1px solid #dfe4ed;
+  border-radius: 10px;
+  outline: none;
+  color: #172138;
+  background: #fff;
+  font-size: 13px;
+  transition: border .18s, box-shadow .18s;
+}
+
+.search-field input {
+  width: 100%;
+  padding: 0 14px 0 38px;
+}
+
+.toolbar-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 0 13px;
+}
+
+.toolbar-select {
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.form-select {
+  width: 100%;
+  height: 50px;
+  padding: 0 13px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+
+.search-field input:focus,
+.toolbar-input:focus,
+.toolbar-select:focus,
+.form-select:focus {
+  border-color: #6578db;
+  box-shadow: 0 0 0 4px rgba(82, 104, 221, .11);
+}
+
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4f5b72;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.inline-check input {
+  accent-color: #5268dd;
+}
+
+.document-card-actions .verify-icon {
+  flex: 0 0 39px;
+  padding: 0;
+  color: #14784c;
+}
+
+.admin-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-badge {
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: #4359c7;
+  background: #eef1ff;
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: capitalize;
+}
+
+.admin-edit-grid {
+  grid-template-columns: 1fr 1fr 140px auto;
+}
+
+@media (max-width: 760px) {
+  .admin-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}

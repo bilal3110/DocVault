@@ -8,3 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Secrets, local databases, and private uploaded documents
+.env
+*.db
+*.sqlite
+*.sqlite3
+private_storage/
+.pytest_cache/

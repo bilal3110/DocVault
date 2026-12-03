@@ -1,0 +1,11 @@
+import uuid
+
+from pydantic import BaseModel, ConfigDict
+
+
+class ShareTargetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    username: str

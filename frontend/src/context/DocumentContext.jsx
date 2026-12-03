@@ -1,59 +1,153 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { apiDownloadDocument, apiRequest } from '../api/client'
+import { useAuth } from './AuthContext'
 
-const DOCUMENTS_KEY = 'accessly_documents'
 const DocumentContext = createContext(null)
 
-const readDocuments = () => {
-  try {
-    return JSON.parse(localStorage.getItem(DOCUMENTS_KEY) || '[]')
-  } catch {
-    return []
-  }
-}
-
 export function DocumentProvider({ children }) {
-  const [documents, setDocuments] = useState(readDocuments)
+  const { currentUser } = useAuth()
+  const [documents, setDocuments] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const saveDocuments = (nextDocuments) => {
-    setDocuments(nextDocuments)
-    localStorage.setItem(DOCUMENTS_KEY, JSON.stringify(nextDocuments))
-  }
-
-  const uploadDocument = (document) => {
-    const nextDocument = {
-      ...document,
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
+  const fetchDocuments = useCallback(async (filters = {}) => {
+    if (!currentUser) {
+      setDocuments([])
+      return []
     }
-    saveDocuments([nextDocument, ...documents])
-    return nextDocument
-  }
+    setLoading(true)
+    setError('')
+    try {
+      const params = new URLSearchParams()
+      if (filters.q) params.set('q', filters.q)
+      if (filters.visibility) params.set('visibility', filters.visibility)
+      if (filters.document_type) params.set('document_type', filters.document_type)
+      if (filters.shared_only) params.set('shared_only', 'true')
+      const query = params.toString()
+      const data = await apiRequest(`/api/documents${query ? `?${query}` : ''}`)
+      setDocuments(data)
+      return data
+    } catch (err) {
+      setError(err.message || 'Failed to load documents.')
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }, [currentUser])
 
-  const removeDocument = (documentId, ownerId) => {
-    saveDocuments(documents.filter((document) => !(document.id === documentId && document.ownerId === ownerId)))
-  }
+  useEffect(() => {
+    if (!currentUser) {
+      setDocuments([])
+      setError('')
+      setLoading(false)
+      return
+    }
+    if (currentUser.role !== 'admin') {
+      fetchDocuments().catch(() => {})
+    }
+  }, [currentUser, fetchDocuments])
 
-  const adminRemoveDocument = (documentId) => {
-    saveDocuments(documents.filter((document) => document.id !== documentId))
-  }
+  const uploadDocument = useCallback(async ({
+    file,
+    visibility = 'private',
+    password = '',
+    allowedUserIds = [],
+    documentType = 'other',
+  }) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('visibility', visibility)
+    formData.append('document_type', documentType)
+    if (visibility === 'public' && password) {
+      formData.append('password', password)
+    }
+    if (allowedUserIds.length > 0) {
+      formData.append('allowed_user_ids', JSON.stringify(allowedUserIds))
+    }
 
-  const removeDocumentsByOwner = (ownerId) => {
-    saveDocuments(documents.filter((document) => document.ownerId !== ownerId))
-  }
+    const created = await apiRequest('/api/documents', {
+      method: 'POST',
+      body: formData,
+    })
+    setDocuments((prev) => [created, ...prev])
+    return created
+  }, [])
 
-  const updateDocumentPassword = (documentId, password) => {
-    saveDocuments(documents.map((document) => document.id === documentId ? { ...document, password } : document))
-  }
+  const downloadDocument = useCallback(async (doc, password = null) => {
+    const { blob, filename } = await apiDownloadDocument(doc.id, doc.name, password)
+    const objectUrl = URL.createObjectURL(blob)
+    const link = window.document.createElement('a')
+    link.href = objectUrl
+    link.download = filename
+    window.document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+  }, [])
 
-  const updateDocumentSettings = (documentId, settings, ownerId) => {
-    saveDocuments(documents.map((document) => document.id === documentId && document.ownerId === ownerId ? { ...document, ...settings } : document))
-  }
+  const verifyDocument = useCallback(async (docId) => {
+    return apiRequest(`/api/documents/${docId}/verify`)
+  }, [])
 
-  const adminUpdateDocumentAccess = (documentId, allowedUserIds) => {
-    saveDocuments(documents.map((document) => document.id === documentId ? { ...document, allowedUserIds } : document))
-  }
+  const updateDocumentSettings = useCallback(async (docId, settings) => {
+    const updated = await apiRequest(`/api/documents/${docId}`, {
+      method: 'PATCH',
+      body: settings,
+    })
+    setDocuments((prev) => prev.map((doc) => (doc.id === docId ? updated : doc)))
+    return updated
+  }, [])
 
-  const value = useMemo(() => ({ documents, uploadDocument, removeDocument, adminRemoveDocument, removeDocumentsByOwner, updateDocumentPassword, updateDocumentSettings, adminUpdateDocumentAccess }), [documents])
+  const removeDocument = useCallback(async (docId) => {
+    await apiRequest(`/api/documents/${docId}`, { method: 'DELETE' })
+    setDocuments((prev) => prev.filter((doc) => doc.id !== docId))
+  }, [])
+
+  const listPermissions = useCallback(async (docId) => {
+    return apiRequest(`/api/sharing/documents/${docId}/permissions`)
+  }, [])
+
+  const grantPermission = useCallback(async (docId, userId) => {
+    return apiRequest(`/api/sharing/documents/${docId}/permissions`, {
+      method: 'POST',
+      body: { user_id: userId, permission: 'viewer' },
+    })
+  }, [])
+
+  const revokePermission = useCallback(async (docId, userId) => {
+    return apiRequest(`/api/sharing/documents/${docId}/permissions/${userId}`, {
+      method: 'DELETE',
+    })
+  }, [])
+
+  const value = useMemo(() => ({
+    documents,
+    loading,
+    error,
+    fetchDocuments,
+    uploadDocument,
+    downloadDocument,
+    verifyDocument,
+    updateDocumentSettings,
+    removeDocument,
+    listPermissions,
+    grantPermission,
+    revokePermission,
+  }), [
+    documents,
+    loading,
+    error,
+    fetchDocuments,
+    uploadDocument,
+    downloadDocument,
+    verifyDocument,
+    updateDocumentSettings,
+    removeDocument,
+    listPermissions,
+    grantPermission,
+    revokePermission,
+  ])
+
   return <DocumentContext.Provider value={value}>{children}</DocumentContext.Provider>
 }
 
